@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+rlinf-openpi-venv/
+venv/
+env/
+.venv/
+
+# Logs and outputs
+logs/
+*.log
+results/
+wandb/
+
+# Model weights / checkpoints
+*.safetensors
+*.pt
+*.pth
+*.bin
+*.ckpt
+checkpoints/
+
+# JAX cache
+jax_cache/
+.jax_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
