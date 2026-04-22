@@ -86,6 +86,25 @@ def compute_gae_advantages_and_returns(
     return advantages, returns
 
 
+@register_advantage("opd")
+def compute_opd_advantages(
+    rewards: torch.Tensor,
+    **kwargs,
+) -> tuple[torch.Tensor, None]:
+    """OPD: use raw per-step Reverse-KL reward directly as advantage.
+
+    Unlike GRPO (which normalises episode-level scores across a group) or GAE
+    (which requires a critic), VLA-OPD uses the *raw* dense reward signal at
+    every step as the advantage estimate.  No normalisation, no cumulation:
+
+        A_t = r_t^OPD = log π_teacher(a_t|s_t) − sg(log π_θ(a_t|s_t))
+
+    The group sampling in the outer loop provides sufficient variance reduction.
+    (VLA-OPD §3.4, Eq. 7)
+    """
+    return rewards, None
+
+
 @register_advantage("grpo")
 def compute_grpo_advantages(
     rewards: torch.Tensor,

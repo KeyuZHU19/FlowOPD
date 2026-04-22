@@ -1139,28 +1139,33 @@ class EmbodiedFSDPActor(FSDPModelManager, Worker):
         rollout_epoch = self.cfg.algorithm.rollout_epoch
         rollout_batch = process_nested_dict_for_adv(rollout_batch, rollout_epoch)
 
-        # -------- Path-KL distillation: inject teacher dense reward --------
-        # teacher_prev_logprobs and prev_logprobs both have shape
-        # [n_steps, rollout_epoch*batch, action_chunk, action_env_dim] after reshape.
-        # rewards has shape [n_steps, rollout_epoch*batch, num_action_chunks].
-        # path_kl_reward per step = mean over action_env_dim, matching rewards shape.
-        path_kl_coef = self.cfg.algorithm.get("path_kl_coef", 0.0)
-        if (
-            path_kl_coef > 0.0
+        # -------- FlowOPD: replace env reward with path-space Reverse-KL --------
+        # VLA-OPD §3.4: r_t^OPD = log π_teacher(a_t|s_t) − sg(log π_θ(a_t|s_t))
+        # For flow models this is summed over K denoising steps (path-KL).
+        # We *replace* env rewards entirely — dense teacher signal is the sole
+        # training signal (no sparse env reward needed).
+        #
+        # Shapes after process_nested_dict_for_adv:
+        #   teacher_prev_logprobs / prev_logprobs:
+        #     [n_chunk_steps, rollout_epoch*batch, action_chunk, action_env_dim]
+        #   rewards: [n_chunk_steps, rollout_epoch*batch, num_action_chunks]
+        opd_mode = (
+            self.cfg.algorithm.get("adv_type", "gae") == "opd"
             and "forward_inputs" in rollout_batch
             and "teacher_prev_logprobs" in rollout_batch["forward_inputs"]
-        ):
+        )
+        if opd_mode:
             teacher_lp = rollout_batch["forward_inputs"]["teacher_prev_logprobs"].to(
                 rollout_batch["rewards"].device
-            )  # [n_steps, batch, action_chunk, action_env_dim]
+            )  # [..., action_env_dim]
             student_lp = rollout_batch["prev_logprobs"].detach().to(
                 rollout_batch["rewards"].device
             )  # same shape
-            # average over action_env_dim → [n_steps, batch, action_chunk]
+            # sum over flow-step dim (action_env_dim), average will be handled
+            # by the loss aggregation — keep shape [n_chunk, batch, action_chunk]
             path_kl_reward = (teacher_lp - student_lp).mean(dim=-1)
-            rollout_batch["rewards"] = (
-                rollout_batch["rewards"] + path_kl_coef * path_kl_reward
-            )
+            # Replace env rewards with dense OPD signal
+            rollout_batch["rewards"] = path_kl_reward
 
         if (
             not self.cfg.env.train.auto_reset

@@ -104,7 +104,9 @@ def calculate_adv_and_returns(**kwargs) -> tuple[torch.Tensor, Optional[torch.Te
     task_type = kwargs["task_type"]
     if task_type == "embodied":
         kwargs = preprocess_embodied_advantages_inputs(**kwargs)
-        if adv_type != "gae":
+        # OPD uses per-step dense rewards as advantages directly — skip
+        # episode-level score aggregation that GRPO/other methods need.
+        if adv_type not in ("gae", "opd"):
             kwargs = calculate_scores(**kwargs)
         advantages, returns = fn(**kwargs)
         res = postprocess_embodied_advantages_outputs(
