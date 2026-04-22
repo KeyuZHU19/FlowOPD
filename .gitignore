@@ -10,9 +10,9 @@ build/
 .eggs/
 
 # Virtual environments
-rlinf-openpi-venv/
-venv/
-.venv/
+/rlinf-openpi-venv/
+/venv/
+/.venv/
 /env/
 
 # Logs and outputs
