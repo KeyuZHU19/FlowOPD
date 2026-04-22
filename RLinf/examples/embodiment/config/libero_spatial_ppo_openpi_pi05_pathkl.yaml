@@ -20,7 +20,7 @@ cluster:
 runner:
   task_type: embodied
   logger:
-    log_path: "../results"
+    log_path: "/export/ra/zhukeyu/results/FlowOPD"
     project_name: rlinf
     experiment_name: "libero_spatial_ppo_openpi_pi05_pathkl"
     logger_backends: ["tensorboard"]
@@ -85,7 +85,7 @@ algorithm:
   # Dense reward = sum_k [ log p_T(x_{k+1}|x_k,s) - sg(log p_theta(x_{k+1}|x_k,s)) ]
   # This is the continuous-flow version of token-level reverse-KL from VLA-OPD,
   # applied to the full denoising path instead of a single action sample.
-  path_kl_coef: 1.0  # scale for path-KL dense reward; tune relative to env reward
+  path_kl_coef: 0.05  # scale for path-KL dense reward; student_lp~0.22, tune relative to env reward
 
 env:
   group_name: "EnvGroup"
@@ -116,7 +116,7 @@ rollout:
 
   model:
     # Student (SFT-initialized) model path
-    model_path: "/path/to/model/RLinf-Pi05-SFT"
+    model_path: "/export/ra/zhukeyu/models/RLinf-Pi05-LIBERO-SFT"
     precision: ${actor.model.precision}
 
   # ---- Teacher model for path-KL distillation ----
@@ -125,7 +125,7 @@ rollout:
   # architecture as the student (flow_noise + joint_logprob).
   path_kl_distillation: True
   expert_model:
-    model_path: "/path/to/model/teacher-pi05-rl"  # RL-trained pi0.5 checkpoint
+    model_path: "/export/ra/zhukeyu/models/RLinf-Pi05-LIBERO-SFT"  # Stage 3: SFT as frozen teacher
     precision: ${actor.model.precision}
 
 actor:
@@ -137,7 +137,7 @@ actor:
   enable_offload: False
 
   model:
-    model_path: "/path/to/model/RLinf-Pi05-SFT"
+    model_path: "/export/ra/zhukeyu/models/RLinf-Pi05-LIBERO-SFT"
     model_type: "openpi"
     num_action_chunks: 5
     num_steps: 3
