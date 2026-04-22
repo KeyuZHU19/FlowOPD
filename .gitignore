@@ -12,8 +12,8 @@ build/
 # Virtual environments
 rlinf-openpi-venv/
 venv/
-env/
 .venv/
+/env/
 
 # Logs and outputs
 logs/
