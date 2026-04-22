@@ -319,23 +319,26 @@ def level2_perturbation_sweep(model_path: str, device: str = "cuda"):
     loss.backward()
 
     # Check gradient hits action expert (FM head)
+    # π0.5: flow head = paligemma_with_expert.gemma_expert + action_in_proj + action_out_proj
+    FM_HEAD_KEYS = ("gemma_expert", "action_in_proj", "action_out_proj",
+                    "action_time_mlp", "state_proj", "time_mlp")
     action_expert_grads = [
         p.grad.abs().sum().item()
         for name, p in student.named_parameters()
-        if "action_expert" in name and p.grad is not None
+        if any(k in name for k in FM_HEAD_KEYS) and p.grad is not None
     ]
     vlm_grads = [
         p.grad.abs().sum().item()
         for name, p in student.named_parameters()
-        if "vlm" in name.lower() and p.grad is not None
+        if "paligemma" in name.lower() and "gemma_expert" not in name and p.grad is not None
     ]
 
-    print(f"\n  Action-expert grad norm : {sum(action_expert_grads):.4f}  "
+    print(f"\n  FM-head grad norm : {sum(action_expert_grads):.4f}  "
           f"(over {len(action_expert_grads)} tensors)")
-    print(f"  VLM grad norm           : {sum(vlm_grads):.4f}  "
+    print(f"  VLM grad norm     : {sum(vlm_grads):.4f}  "
           f"(over {len(vlm_grads)} tensors)")
 
-    assert sum(action_expert_grads) > 0, "No gradient in action expert!"
+    assert sum(action_expert_grads) > 0, "No gradient in FM head! Keys searched: " + str(FM_HEAD_KEYS)
     print("  ✓  Path-KL loss drives FM head gradients correctly")
 
     print("\n  ✓  Level 2 PASSED\n")
